@@ -11,12 +11,14 @@ export default function ProfilePage() {
   const [displayName, setDisplayName] = useState(user?.display_name || '');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   async function handleSave() {
     if (!user?.id) return;
-    setSaving(true);
-    const ok = await updateProfile(user.id, { display_name: displayName });
-    if (ok) { setSaved(true); setTimeout(() => setSaved(false), 2000); }
+    setSaving(true); setSaveError('');
+    const res = await updateProfile(user.id, { display_name: displayName });
+    if (res.ok) { setSaved(true); setTimeout(() => setSaved(false), 2000); }
+    else setSaveError(res.error.message);
     setSaving(false);
   }
 
@@ -41,6 +43,7 @@ export default function ProfilePage() {
         <div className="flex items-center gap-2 mt-4">
           <button onClick={handleSave} disabled={saving} className="flex items-center gap-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 text-sm font-medium transition-colors duration-200 disabled:opacity-50"><Save className="w-3.5 h-3.5" />{saved?'Saved!':saving?'Saving...':'Save Changes'}</button>
         </div>
+        {saveError && <div role="alert" className="mt-3 rounded-lg bg-red-500/10 border border-red-500/30 px-3 py-2 text-sm text-red-500">{saveError}</div>}
       </div>
       <div className={`rounded-2xl p-6 transition-colors duration-300 ${isDark?'bg-gray-900 border border-gray-800':'bg-white border border-gray-200 shadow-lg'}`}>
         <h2 className={`font-[family-name:var(--font-display)] text-lg font-bold mb-4 ${isDark?'text-white':'text-gray-900'}`}>Voice Profile</h2>

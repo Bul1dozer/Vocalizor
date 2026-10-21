@@ -1,7 +1,7 @@
-import { useState, useCallback, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Mic, MicOff, Activity } from 'lucide-react';
 import { useStore } from '../../store/useStore';
-import { AudioProcessor } from '../../audio/pitchDetector';
+import { useAudioProcessor } from '../../hooks/useAudioProcessor';
 import PitchGraph from './PitchGraph';
 
 const NOTE_COLORS: Record<string, string> = {
@@ -13,26 +13,20 @@ const NOTE_COLORS: Record<string, string> = {
 export default function PitchMonitor() {
   const { theme, currentPitch, setCurrentPitch, addPitchReading, isListening, setIsListening } = useStore();
   const isDark = theme === 'dark';
-  const processorRef = useRef<AudioProcessor | null>(null);
+  const audio = useAudioProcessor();
 
-  const startListening = useCallback(async () => {
-    try {
-      const p = new AudioProcessor();
-      processorRef.current = p;
-      await p.start((reading) => {
-        if (reading) addPitchReading(reading);
-        setCurrentPitch(reading);
-      });
-      setIsListening(true);
-    } catch { }
-  }, [addPitchReading, setCurrentPitch, setIsListening]);
+  // Keep the shared store flag in step with the real audio state (including device loss and unmount).
+  useEffect(() => {
+    setIsListening(audio.isRunning);
+    if (!audio.isRunning) setCurrentPitch(null);
+  }, [audio.isRunning, setIsListening, setCurrentPitch]);
 
-  const stopListening = useCallback(() => {
-    processorRef.current?.stop();
-    processorRef.current = null;
-    setIsListening(false);
-    setCurrentPitch(null);
-  }, [setIsListening, setCurrentPitch]);
+  const startListening = useCallback(() => {
+    void audio.start((reading) => {
+      if (reading) addPitchReading(reading);
+      setCurrentPitch(reading);
+    });
+  }, [audio, addPitchReading, setCurrentPitch]);
 
   const noteColor = currentPitch ? NOTE_COLORS[currentPitch.note] || '#3b82f6' : '#3b82f6';
 
@@ -57,12 +51,14 @@ export default function PitchMonitor() {
         <div className="grid grid-cols-3 gap-4 mt-6">
           <div><div className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Accuracy</div><div className={`text-lg font-bold ${currentPitch?.accuracy && currentPitch.accuracy >= 80 ? 'text-green-500' : currentPitch?.accuracy && currentPitch.accuracy >= 50 ? 'text-yellow-500' : currentPitch ? 'text-red-500' : isDark ? 'text-gray-600' : 'text-gray-300'}`}>{currentPitch ? `${currentPitch.accuracy}%` : '--'}</div></div>
           <div><div className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Octave</div><div className={`text-lg font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{currentPitch?.octave ?? '--'}</div></div>
-          <div><div className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Stability</div><div className={`text-lg font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{currentPitch ? `${currentPitch.accuracy}%` : '--'}</div></div>
+          <div><div className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Stability</div><div className={`text-lg font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{currentPitch?.stability !== undefined ? `${currentPitch.stability}%` : '--'}</div></div>
         </div>
+        <div className={`mt-2 text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>{currentPitch ? `${currentPitch.cents >= 0 ? '+' : ''}${currentPitch.cents.toFixed(0)}¢ ${Math.abs(currentPitch.cents) < 5 ? 'on pitch' : currentPitch.cents > 0 ? 'sharp' : 'flat'} · accuracy = closeness to the nearest note` : ' '}</div>
+        {audio.error && <div role="alert" className="mt-4 rounded-lg bg-red-500/10 border border-red-500/30 px-3 py-2 text-sm text-red-500">{audio.error.userMessage}</div>}
         <div className="flex justify-center mt-6">
-          <button onClick={isListening ? stopListening : startListening} className={`flex items-center gap-2 rounded-full px-8 py-3 font-medium text-sm transition-all duration-200 ${isListening ? 'bg-red-500/10 text-red-500 border border-red-500/30 hover:bg-red-500/20' : 'bg-primary-600 text-white hover:bg-primary-700 shadow-lg'}`}>
+          <button onClick={isListening ? audio.stop : startListening} disabled={audio.isStarting} aria-pressed={isListening} className={`flex items-center gap-2 rounded-full px-8 py-3 font-medium text-sm transition-all duration-200 ${isListening ? 'bg-red-500/10 text-red-500 border border-red-500/30 hover:bg-red-500/20' : 'bg-primary-600 text-white hover:bg-primary-700 shadow-lg'}`}>
             {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-            {isListening ? 'Stop' : 'Start'}
+            {audio.isStarting ? 'Starting…' : isListening ? 'Stop' : 'Start'}
           </button>
         </div>
       </div>

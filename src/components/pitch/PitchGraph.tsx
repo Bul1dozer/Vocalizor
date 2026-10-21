@@ -54,7 +54,6 @@ export default function PitchGraph() {
     ctx.stroke();
 
     const lastX = rect.width;
-    const lastY = rect.height - ((freqs[freqs.length - 1] - minFreq) / range) * rect.height;
     ctx.lineTo(lastX, rect.height);
     ctx.lineTo(0, rect.height);
     ctx.closePath();

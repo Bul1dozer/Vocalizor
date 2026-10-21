@@ -15,10 +15,21 @@ export interface PracticeSession {
   accuracy_percentage: number; avg_stability: number; created_at: string;
 }
 export interface ChoirGroup { id: string; name: string; admin_user_id: string; created_at: string; }
-export interface ChoirMember { id: string; choir_id: string; user_id: string; section: ChoirSection; voice_type: VoiceType; confidence_score: number; joined_at: string; }
+export interface ChoirMember { id: string; choir_id: string; user_id: string; section: ChoirSection; voice_type: VoiceType | null; confidence_score: number | null; joined_at: string; }
+/** One row of the choir roster. Display names only (never emails); the voice summary is present only for the choir admin or the member themself, and only if that member opted in. */
+export interface ChoirRosterEntry { user_id: string; display_name: string; section: ChoirSection; voice_type: VoiceType | null; confidence_score: number | null; joined_at: string; is_you: boolean; }
+export type ChoirInvitationStatus = 'pending' | 'accepted' | 'declined' | 'revoked' | 'expired';
+export interface ChoirInvitation { id: string; choir_id: string; email: string; section: ChoirSection; status: ChoirInvitationStatus; invited_by: string; created_at: string; expires_at: string; responded_at: string | null; }
 export type VoiceType = 'Soprano'|'Mezzo-Soprano'|'Alto'|'Contralto'|'Tenor'|'Baritone'|'Bass-Baritone'|'Bass'|'Countertenor';
 export type ChoirSection = 'Soprano'|'Alto'|'Tenor'|'Bass';
-export interface PitchReading { frequency: number; note: string; octave: number; accuracy: number; timestamp: number; }
+/**
+ * One pitch detection.
+ *  - `accuracy`: intonation vs the NEAREST semitone (100 = dead on, 0 = a quarter-tone away). Not a target-note score.
+ *  - `cents`: signed deviation from the nearest note (+ sharp / - flat).
+ *  - `clarity`: YIN periodicity confidence (0..1) for this frame, not a probability of being correct.
+ *  - `stability`: measured steadiness over the recent voiced frames (0..100). Undefined until enough frames exist.
+ */
+export interface PitchReading { frequency: number; note: string; octave: number; accuracy: number; cents: number; clarity: number; stability?: number; timestamp: number; }
 export const VOICE_TYPES: VoiceType[] = ['Soprano','Mezzo-Soprano','Alto','Contralto','Tenor','Baritone','Bass-Baritone','Bass','Countertenor'];
 export const CHOIR_SECTIONS: ChoirSection[] = ['Soprano','Alto','Tenor','Bass'];
 export const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'] as const;

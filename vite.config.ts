@@ -7,6 +7,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(__dirname, './src') } },
   build: { rollupOptions: {} },
-  // @ts-ignore — Vite 8 flag to opt out of Rolldown and use Rollup
+  // @ts-expect-error: Vite 8 flag to opt out of Rolldown; not in ExperimentalOptions typings (tsc TS2769 confirmed)
   experimental: { enableNativePlugin: false },
 })

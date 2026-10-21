@@ -65,7 +65,7 @@ describe('useStore', () => {
   });
 
   it('updates pitch history and limits to 200 entries', () => {
-    const reading = { frequency: 440, note: 'A', octave: 4, accuracy: 95, timestamp: Date.now() };
+    const reading = { frequency: 440, note: 'A', octave: 4, accuracy: 95, cents: 0, clarity: 0.95, timestamp: Date.now() };
     for (let i = 0; i < 250; i++) {
       useStore.getState().addPitchReading({ ...reading, timestamp: Date.now() + i });
     }
@@ -87,5 +87,46 @@ describe('useStore', () => {
     const data = { lowestFreq: 130, highestFreq: 500, tessituraLowFreq: 200, tessituraHighFreq: 350, speakingLow: 160, speakingHigh: 250, comfortLow: 200, comfortHigh: 340, stabilityScore: 70 };
     useStore.getState().setCalibrationData(data);
     expect(useStore.getState().calibrationData).toEqual(data);
+  });
+});
+
+describe('account isolation (setUser)', () => {
+  const mk = (id: string) => ({ id, email: `${id}@x.test`, display_name: null, avatar_url: null, created_at: '', updated_at: '' });
+  const assessment = (id: string, user_id: string) => ({ id, user_id } as never);
+
+  it('clears all user-scoped data on sign-out but keeps the legacy queue untouched', () => {
+    useStore.setState({ offlineQueue: [{ action: 'saveAssessment', data: { id: 'q' } }] });
+    useStore.getState().setUser(mk('A'));
+    useStore.getState().addAssessment(assessment('a1', 'A'));
+    useStore.getState().setCurrentVoiceType('Tenor');
+    useStore.getState().setUser(null);
+    const s = useStore.getState();
+    expect(s.assessments).toEqual([]);
+    expect(s.practiceSessions).toEqual([]);
+    expect(s.calibrationData).toBeNull();
+    expect(s.currentVoiceType).toBeNull();
+    expect(s.offlineQueue).toHaveLength(1);
+  });
+
+  it('a different account never inherits the previous account data', () => {
+    useStore.getState().setUser(mk('A'));
+    useStore.getState().addAssessment(assessment('a1', 'A'));
+    useStore.getState().setCurrentVoiceType('Tenor');
+    useStore.getState().setUser(mk('B'));
+    expect(useStore.getState().assessments).toEqual([]);
+    expect(useStore.getState().currentVoiceType).toBeNull();
+  });
+
+  it('keeps data when the same account is re-set (profile refresh)', () => {
+    useStore.getState().setUser(mk('A'));
+    useStore.getState().addAssessment(assessment('a1', 'A'));
+    useStore.getState().setUser(mk('A'));
+    expect(useStore.getState().assessments).toHaveLength(1);
+  });
+
+  it('drops leftover records owned by someone else when signing in after legacy leakage', () => {
+    useStore.setState({ user: null, assessments: [assessment('a1', 'A'), assessment('b1', 'B')] });
+    useStore.getState().setUser(mk('B'));
+    expect(useStore.getState().assessments.map((a) => a.id)).toEqual(['b1']);
   });
 });

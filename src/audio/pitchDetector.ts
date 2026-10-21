@@ -1,4 +1,5 @@
 import { NOTE_NAMES, type PitchReading } from '../types';
+import { centsBetween } from './pitchMath';
 
 const A4_FREQ = 440.0;
 const NOTES_PER_OCTAVE = 12;
@@ -72,7 +73,8 @@ export class YinPitchDetector {
     else if (x2 === tau) betterTau = yinBuffer[tau] <= yinBuffer[x0] ? tau : x0;
     else {
       const s0 = yinBuffer[x0], s1 = yinBuffer[tau], s2 = yinBuffer[x2];
-      betterTau = tau + (s2 - s0) / (2 * (2 * s1 - s2 - s0));
+      const denom = 2 * (2 * s1 - s2 - s0);
+      betterTau = denom === 0 ? tau : tau + (s2 - s0) / denom;
     }
 
     const probability = 1 - yinBuffer[tau];
@@ -81,76 +83,7 @@ export class YinPitchDetector {
     if (frequency < 50 || frequency > 1500) return null;
 
     const { note, octave, accuracy } = frequencyToNote(frequency);
-    return { frequency: Math.round(frequency * 100) / 100, note, octave, accuracy, timestamp: Date.now() };
-  }
-}
-
-export class AudioProcessor {
-  private audioContext: AudioContext | null = null;
-  private analyser: AnalyserNode | null = null;
-  private source: MediaStreamAudioSourceNode | null = null;
-  private stream: MediaStream | null = null;
-  private detector: YinPitchDetector;
-  private animFrameId: number | null = null;
-  private dataArray: Float32Array<ArrayBuffer> = new Float32Array(0);
-  private onPitchCallback: ((reading: PitchReading | null) => void) | null = null;
-  private stabilityBuffer: PitchReading[] = [];
-  private readonly STABILITY_WINDOW = 10;
-
-  constructor() { this.detector = new YinPitchDetector(); }
-
-  async start(onPitch: (reading: PitchReading | null) => void): Promise<void> {
-    this.onPitchCallback = onPitch;
-    this.audioContext = new AudioContext();
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1, sampleRate: 44100 },
-    });
-    this.source = this.audioContext.createMediaStreamSource(this.stream);
-    this.analyser = this.audioContext.createAnalyser();
-    this.analyser.fftSize = 4096;
-    this.analyser.smoothingTimeConstant = 0;
-    this.source.connect(this.analyser);
-    this.dataArray = new Float32Array(this.analyser.fftSize);
-    this.detector = new YinPitchDetector(this.audioContext.sampleRate);
-    this.stabilityBuffer = [];
-    this.analyze();
-  }
-
-  private analyze = () => {
-    if (!this.analyser || !this.dataArray) return;
-    this.analyser.getFloatTimeDomainData(this.dataArray);
-    const reading = this.detector.detect(this.dataArray);
-    if (reading) {
-      this.stabilityBuffer.push(reading);
-      if (this.stabilityBuffer.length > this.STABILITY_WINDOW) this.stabilityBuffer.shift();
-      reading.accuracy = this.calculateStability();
-    }
-    this.onPitchCallback?.(reading);
-    this.animFrameId = requestAnimationFrame(this.analyze);
-  };
-
-  private calculateStability(): number {
-    if (this.stabilityBuffer.length < 3) return 50;
-    const freqs = this.stabilityBuffer.map(r => r.frequency);
-    const mean = freqs.reduce((a, b) => a + b, 0) / freqs.length;
-    const variance = freqs.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / freqs.length;
-    const cv = Math.sqrt(variance) / mean;
-    return Math.max(0, Math.min(100, Math.round((1 - cv * 5) * 100)));
-  }
-
-  stop(): void {
-    if (this.animFrameId) { cancelAnimationFrame(this.animFrameId); this.animFrameId = null; }
-    if (this.source) { this.source.disconnect(); this.source = null; }
-    if (this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; }
-    if (this.audioContext) { this.audioContext.close(); this.audioContext = null; }
-    this.analyser = null; this.onPitchCallback = null; this.stabilityBuffer = [];
-  }
-
-  isActive(): boolean { return this.audioContext !== null && this.audioContext.state === 'running'; }
-  getFrequencyData(): Float32Array {
-    if (!this.analyser) return new Float32Array(0);
-    const data = new Float32Array(this.analyser.frequencyBinCount);
-    this.analyser.getFloatFrequencyData(data);
-    return data;
+    const cents = centsBetween(frequency, noteToFrequency(note, octave));
+    return { frequency: Math.round(frequency * 100) / 100, note, octave, accuracy, cents, clarity: probability, timestamp: Date.now() };
   }
 }

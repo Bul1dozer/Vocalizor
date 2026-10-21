@@ -1,5 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useStore } from '../../store/useStore';
+import SyncStatus from './SyncStatus';
+import { useMicStatus } from '../../store/micStatus';
 import { Mic, Sliders, BarChart3, Users, Dumbbell, User, Sun, Moon, Music } from 'lucide-react';
 
 const navItems = [
@@ -14,6 +16,7 @@ const navItems = [
 export default function AppLayout() {
   const { theme, toggleTheme } = useStore();
   const isDark = theme === 'dark';
+  const micActive = useMicStatus((s) => s.active > 0);
 
   return (
     <div className={`${isDark ? 'dark' : 'light'} min-h-screen flex flex-col`}>
@@ -23,9 +26,13 @@ export default function AppLayout() {
             <Music className="w-7 h-7 text-primary-500" />
             <span className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight">Voice Profile</span>
           </div>
+          <div className="flex items-center gap-3">
+          {micActive && <span role="status" className="flex items-center gap-1.5 text-xs rounded-full px-2.5 py-1 border border-red-500/40 text-red-500"><span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" aria-hidden /> Microphone on</span>}
+          <SyncStatus />
           <button onClick={toggleTheme} className={`p-2 rounded-lg transition-colors duration-200 ${isDark ? 'hover:bg-gray-800 text-gray-400' : 'hover:bg-gray-100 text-gray-600'}`} aria-label="Toggle theme">
             {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
           </button>
+          </div>
         </div>
       </header>
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 pb-24">

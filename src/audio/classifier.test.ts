@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { classifyVoice, freqToNote, buildAssessment, getVoiceTypeExercises } from './classifier';
+import type { VoiceType } from '../types';
 
 describe('classifyVoice', () => {
   it('classifies typical Tenor range', () => {
@@ -102,7 +103,7 @@ describe('getVoiceTypeExercises', () => {
   });
 
   it('falls back to Tenor for unknown type', () => {
-    const exercises = getVoiceTypeExercises('Unknown' as any);
+    const exercises = getVoiceTypeExercises('Unknown' as unknown as VoiceType);
     expect(exercises).toHaveLength(3);
   });
 });

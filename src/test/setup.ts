@@ -1,7 +1,9 @@
+import 'fake-indexeddb/auto';
 import '@testing-library/jest-dom/vitest';
 
 Object.defineProperty(globalThis, 'AudioContext', {
   writable: true,
+  configurable: true,
   value: class AudioContext {
     state = 'running';
     sampleRate = 44100;
@@ -25,6 +27,7 @@ Object.defineProperty(globalThis, 'AudioContext', {
 
 Object.defineProperty(globalThis.navigator, 'mediaDevices', {
   writable: true,
+  configurable: true,
   value: {
     getUserMedia: async () => ({
       getTracks: () => [{ stop() {} }],
