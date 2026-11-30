@@ -11,6 +11,7 @@ node_modules/
 .vite/
 coverage/
 .netlify/
+.vercel/
 
 # Logs and OS files
 *.log
