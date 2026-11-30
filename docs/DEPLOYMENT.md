@@ -32,12 +32,13 @@ Do every step on a **staging** project first. Nothing in this repository has bee
 ## 4. Order of steps
 
 1. Back up the target database.
-2. Run `supabase/queries/verify_live_baseline.sql` one numbered section at a time; save the output. No `false` in section 1.
-3. Apply `supabase/migrations/20261017120000_security_hardening.sql` (see `SUPABASE_SECURITY.md`).
-4. Re-run the verify script; run `node scripts/verify-live-rls.mjs`.
-5. Build with the environment variables set: `npm run build`, then `npm run check:dist` (must print "Build looks shippable").
-6. Deploy `dist/` **immediately after** the migration. Between the two, the old choir screens do not work.
-7. Smoke-test (section 5).
+2. If the database is empty, apply `supabase/migrations/20261016120000_initial_schema.sql`. If using the SQL Editor, run the complete file once.
+3. If the database already has tables, do not apply the initial schema migration. Run `supabase/queries/verify_live_baseline.sql` one numbered section at a time; save the output. No `false` in section 1. Resolve any mismatch before continuing.
+4. Apply `supabase/migrations/20261017120000_security_hardening.sql` after the initial schema on a fresh database, or after the baseline verification on an existing database. If using the SQL Editor, run the complete file once.
+5. Run the live baseline verification after migration; then run `node scripts/verify-live-rls.mjs`.
+6. Build with the environment variables set: `npm run build`, then `npm run check:dist` (must print "Build looks shippable").
+7. Deploy `dist/` **immediately after** the migration. Between the two, the old choir screens do not work.
+8. Smoke-test (section 5).
 
 Do not deploy a `dist/` that was committed to git by hand; build in your pipeline. (`dist/` is still tracked; untrack it when you move to pipeline builds.)
 
