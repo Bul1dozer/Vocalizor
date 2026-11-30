@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { useStore } from '../store/useStore';
+import { useAuthFlow } from '../store/authFlow';
 import { hydrateUserData } from '../lib/userData';
 import type { UserProfile } from '../types';
 
@@ -21,16 +22,28 @@ export function useAuth() {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) fetchProfile(session.user.id, session.user.email ?? '');
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'PASSWORD_RECOVERY') useAuthFlow.getState().setRecovery(true);   // arrived from a reset email: ask for a new password first
       if (session?.user) await fetchProfile(session.user.id, session.user.email ?? '');
       else setUser(null);
     });
     return () => subscription.unsubscribe();
   }, [setUser]);
 
-  async function signUp(email: string, password: string) { const { error } = await supabase.auth.signUp({ email, password }); if (error) throw error; }
+  /**
+   * Returns `needsConfirmation: true` when Supabase did not start a session (email confirmation is on). The UI must then tell the
+   * user to check their inbox. The message is deliberately the same whether or not the address is already registered.
+   */
+  async function signUp(email: string, password: string): Promise<{ needsConfirmation: boolean }> {
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+    if (error) throw error;
+    return { needsConfirmation: !data.session };
+  }
   async function signIn(email: string, password: string) { const { error } = await supabase.auth.signInWithPassword({ email, password }); if (error) throw error; }
+  /** Always resolves the same way for the caller (no hint whether the address exists); real failures such as rate limits still throw. */
+  async function resetPassword(email: string) { const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin }); if (error) throw error; }
+  async function updatePassword(password: string) { const { error } = await supabase.auth.updateUser({ password }); if (error) throw error; useAuthFlow.getState().setRecovery(false); }
   async function signOut() { const { error } = await supabase.auth.signOut(); if (error) throw error; setUser(null); }
 
-  return { user, signUp, signIn, signOut, isAuthenticated: !!user };
+  return { user, signUp, signIn, signOut, resetPassword, updatePassword, isAuthenticated: !!user };
 }

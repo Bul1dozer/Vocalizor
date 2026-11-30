@@ -1,5 +1,25 @@
 # Changelog
 
+## v1 completion (branch `feature/v1-completion`)
+
+### Fixed
+- `.gitignore` and `.env.example` were missing from `main` (the GitHub web upload skips dotfiles): environment files were not ignored. Restored.
+- The SPA fallback `_redirects` lived only in the committed `dist/` and was deleted by every build, so deep links such as `/choir/join` would 404. It is now `public/_redirects`.
+- Sign-up showed nothing after submit when email confirmation is on. It now explains what to do.
+- No way to recover a forgotten password. Added reset and recovery flow, and change password in the profile.
+- Page title, header, sign-in screen and social-preview metadata still used the template name and a bolt.new image.
+- Navigation had icon-only links with no accessible name on phones; the bottom nav could sit under the home indicator.
+- Analytics plotted range in Hz, labelled the heuristic score "Confidence", mixed metrics without explanation, and could crash on an invalid date.
+- Voice-type range fallback trimmed a semitone from each end (rounding of table frequencies).
+- The reference note was not played when the singer was already on pitch as a note began.
+- First-load bundle 895 kB -> about 480 kB, about 140 kB gzipped (screens are lazy-loaded with an error boundary; the charts library loads only with Analytics).
+
+### Added
+- **Target-note training**: 12 exercises, range fitting, live cents meter, reference tones, guided sessions, summaries with weak notes and suggestions, saved to history.
+- Choir rehearsal tools (reference pitch, warm-up shortcuts), retake comparison, weekly practice summary, JSON data export.
+- Installable app: manifest, icons, conservative service worker, registration.
+- `npm run check:dist` release gate; `docs/ARCHITECTURE.md`, `docs/DEPLOYMENT.md`, `DEVELOPMENT_ROADMAP.md`; README rewritten to match the product.
+
 ## Supabase security hardening (branch `feature/supabase-security-hardening`)
 
 ### Fixed

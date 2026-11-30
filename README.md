@@ -1,66 +1,64 @@
-# Voice Profile Analyzer
+# Vocalizor
 
-A professional vocal analysis web application that uses real-time pitch detection to classify your voice type, provide tailored training exercises, and track your vocal progress over time.
+Vocal analysis, guided training with live pitch feedback, and choir tools, in the browser.
 
-## Overview
+Vocalizor listens through your microphone, measures the pitches you sing, estimates a voice category from a short calibration, coaches you through exercises that are fitted to your own range, and lets choir directors invite singers and organise sections. **No audio is ever recorded or stored**: the microphone is analysed live on your device and only the resulting numbers are saved.
 
-Voice Profile Analyzer listens to your singing and speaking through your microphone, analyzes the frequencies you produce, and classifies your voice into one of nine classical voice types (Soprano, Mezzo-Soprano, Alto, Contralto, Countertenor, Tenor, Baritone, Bass-Baritone, or Bass). It then generates exercises suited to your specific range, lets you join or manage choirs, and visualizes your progress with analytics dashboards.
+> Voice types and scores are **automated estimates** from simple range rules, not a diagnosis, and not a substitute for a voice teacher.
 
 ## Features
 
-### Pitch Monitor
-Real-time pitch detection using the YIN autocorrelation algorithm. Displays the current note, octave, frequency in Hertz, deviation in cents from the nearest note, accuracy (closeness to the nearest note, not to any target), measured stability, and a scrolling graph of your recent pitch history. Each note is color-coded for quick visual recognition.
+| Area | What it does |
+|---|---|
+| **Pitch Monitor** | Live note, frequency, deviation in cents from the nearest note, accuracy (closeness to the nearest note) and measured stability, with a scrolling pitch graph. |
+| **Calibration** | Four recordings (lowest note, highest note, speaking range, comfortable singing range). Each take is validated (enough clear readings, noise and octave-jump rejection, steady held notes, sensible low/high order). Stability and tessitura are *measured*. The result is a suggested voice category with a **heuristic match score**. Retaking compares with your previous result without claiming "progress". |
+| **Vocal Training** | Twelve target-note exercises in eight categories, transposed into your comfortable range (never pushed outside it). Live target note, your note, cents meter and hold progress. A note counts only when you hold the **target** pitch within tolerance (±50/35/25 cents by difficulty). Optional reference tone per note, guided sessions (quick/standard/full, with lengths computed for your range), per-session summary with weak notes and suggestions, saved to your history. |
+| **Choir** | Create a choir, invite singers by link (single-use, expiring, bound to the invited email), accept or decline, assign sections, remove members, leave a choir. Members see a roster of display names; a voice summary is visible to the choir admin **only if the singer opts in**. Rehearsal tools: reference pitch and warm-up shortcuts (local to each device; no live sync between phones). |
+| **Analytics** | Latest assessment, average target accuracy, practice time, last 7 days, range history in semitones, accuracy by session, export of your own data as JSON. |
+| **Account** | Email and password sign-in, confirmation email notice, password reset, change password, display name, plain statement of what is stored. |
+| **Offline-friendly saving** | Results are written to a durable per-account queue on the device and synced to Supabase; an item is removed only after the server confirms it. Queued work survives reloads, sign-out and account switches. |
+| **Installable app** | Web app manifest, icons and a conservative service worker (app shell and static assets only; API calls are never cached). |
 
-### Voice Calibration Wizard
-A 6-step guided process that captures your full vocal profile:
-
-1. **Lowest Note** — Sing and hold the lowest note you can sustain comfortably
-2. **Highest Note** — Sing and hold the highest note you can sustain comfortably
-3. **Speaking Range** — Speak naturally to capture your conversational pitch range
-4. **Singing Comfort Zone** — Sing in the range that feels most effortless
-5. **Review & Calculate** — Verify the collected data before classification
-6. **Your Results** — See your classified voice type, confidence score, tessitura, and choir section
-
-Each recording is validated before it is accepted (enough clear readings, noise and octave-jump rejection, steady held notes, sensible low/high order). Stability and tessitura are measured from your takes. The classifier uses range overlap, tessitura midpoint, speaking pitch average, and pitch stability to score each voice type. The percentage shown is a **heuristic match score**, not a statistical probability, and the result is an estimate, not a professional or clinical assessment.
-
-### Vocal Training
-Generates three tailored exercises based on your classified voice type. Each exercise includes a name, description, and recommended note range. Practice sessions track duration, steady vs. unsteady readings, a steadiness percentage, and average pitch stability. There are no target notes yet, so scores measure steadiness, not match to a target pitch. Results are saved to your history.
-
-### Choir Mode
-Create and manage choir groups. Add singers by email, assign them to SATB sections (Soprano, Alto, Tenor, Bass), and record their voice type and confidence score. View a section-by-section headcount breakdown for quick ensemble balancing.
-
-### Analytics Dashboard
-Visualizes your vocal progress with:
-
-- **Summary cards** — Voice type, latest confidence score, average practice accuracy, total practice time
-- **Vocal Range History** — Area chart showing how your range (in Hz) has changed across assessments
-- **Practice Accuracy Trends** — Bar chart of accuracy across recent practice sessions
-- **Assessment History** — Chronological list of past classifications with confidence scores
-
-### Profile Management
-Edit your display name, view your current voice profile summary (type, confidence, range, total practice time), and sign out.
-
-### Offline Support
-Assessments and practice sessions are first written to a durable, per-account IndexedDB outbox, then synced to Supabase. An item is removed only after the server confirms it was stored; failed or offline writes are kept and retried with backoff (and when the browser reconnects, the tab becomes visible, or you sign in). The header shows syncing / waiting / not-saved status with a Retry button. Queued work is never discarded on sign-out or when another account signs in on the same browser; it resumes for the right account.
-
-Limits: this is a data-sync queue, not a full offline app. There is no service worker or install manifest yet, so the app shell itself needs a connection to load, and signing in needs a connection.
-
-### Dark / Light Theme
-Full theme toggle with persistent preference. The entire UI adapts its color palette between a dark mode (deep grays with blue accents) and a light mode (clean whites with subtle borders).
+Not built yet (see `DEVELOPMENT_ROADMAP.md`): invitation emails, per-session pitch detail history, rehearsal notes and attendance, multiple choir admins, account deletion, real-time choir sync.
 
 ## Setup
 
 ```bash
 npm ci
-cp .env.example .env.local   # then set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+cp .env.example .env.local     # then set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
 npm run dev
 ```
 
-Without these variables the app shows a configuration screen instead of pretending to work. Only the public anon key belongs in `VITE_*` variables, and it is safe only when Row Level Security is correctly configured on every table. Never put a service-role key in a `VITE_*` variable.
+Without these variables the app shows a configuration screen instead of pretending to work. Only the **public anon key** belongs in a `VITE_*` variable, and it is safe only because Row Level Security is configured on every table. **Never put a service-role key in the browser or in any `VITE_*` variable.**
+
+## Commands
+
+```bash
+npm run dev            # development server
+npx tsc -b             # type-check
+npm test               # unit and component tests (vitest)
+npm run lint           # eslint
+npm run build          # production build
+npm run check:dist     # release gate for the built output (run after npm run build)
+npm run test:db        # database security tests; needs LOCAL PostgreSQL + pgTAP, never touches Supabase
+```
+
+## Deploying
+
+See `docs/DEPLOYMENT.md` (environment, Supabase Auth settings, hosting rules, order of steps, smoke tests) and `docs/SUPABASE_SECURITY.md` (migration, access matrix, rollback).
+
+## Documentation
+
+| File | Contents |
+|---|---|
+| `docs/ARCHITECTURE.md` | Modules, data flows, audio pipeline, state, persistence and sync |
+| `docs/DEPLOYMENT.md` | Everything needed to ship and verify |
+| `docs/SUPABASE_SECURITY.md` | Security model, access matrix, migration, rollback, test evidence |
+| `docs/AUDIT.md` | Baseline audit from the first checkpoint |
+| `DEVELOPMENT_ROADMAP.md` | Done, remaining, and acceptance criteria |
+| `CHANGELOG.md` | What changed |
 
 ## Voice Types
-
-The app recognizes nine classical voice types, each with defined frequency ranges and SATB choir section assignments:
 
 | Voice Type | Frequency Range | Choir Section |
 |---|---|---|
@@ -74,108 +72,19 @@ The app recognizes nine classical voice types, each with defined frequency range
 | Bass-Baritone | G2 – F4 (98.00 – 349.23 Hz) | Bass |
 | Bass | E2 – D4 (82.41 – 293.66 Hz) | Bass |
 
+A person's voice type and their assigned choir section are different things: the admin assigns sections.
+
 ## Tech Stack
 
-- **Frontend:** React 19, TypeScript, Vite 8
-- **Styling:** Tailwind CSS 4 with custom theme tokens (primary blue ramp, Playfair Display + Inter fonts)
-- **State Management:** Zustand with localStorage persistence
-- **Routing:** React Router 7
-- **Backend:** Supabase (PostgreSQL, Auth, Row Level Security)
-- **Audio Processing:** Web Audio API + custom YIN pitch detection algorithm
-- **Charts:** Recharts (area and bar charts for analytics)
-- **Icons:** Lucide React
-- **Date Formatting:** date-fns
-- **Testing:** Vitest, Testing Library, jsdom
-
-## Audio Pipeline
-
-The app uses the YIN (Iterative Difference Function) algorithm for fundamental frequency detection:
-
-1. **Capture** — `getUserMedia` requests microphone access with echo cancellation, noise suppression, and auto gain control disabled for raw vocal input
-2. **Analyze** — An `AnalyserNode` with FFT size 4096 provides time-domain audio data via `requestAnimationFrame`
-3. **Detect** — The YIN algorithm computes a difference function, applies cumulative mean normalization, finds the first dip below a threshold (0.15), and refines with parabolic interpolation
-4. **Classify** — Detected frequencies are converted to musical notes (C, C#, D, ... B with octave numbers) and scored against reference voice type ranges
-
-Pitch stability is computed over a rolling window of 10 readings using the coefficient of variation, producing a 0–100 stability score.
-
-## Database Schema
-
-The app uses five Supabase tables:
-
-- **profiles** — User accounts (id, email, display_name, avatar_url, timestamps)
-- **voice_assessments** — Calibration results (frequencies, note names, voice type, confidence)
-- **practice_sessions** — Training session records (exercise type, duration, notes hit/missed, accuracy, stability)
-- **choir_groups** — Choir ensembles (name, admin user)
-- **choir_members** — Singer memberships (choir, user, SATB section, voice type, confidence)
-
-All tables use Row Level Security scoped to the authenticated user via `auth.uid()`.
-
-## Project Structure
-
-```
-src/
-├── audio/
-│   ├── pitchDetector.ts      # YIN algorithm + AudioProcessor class
-│   └── classifier.ts         # Voice type classification + exercise definitions
-├── components/
-│   ├── analytics/             # Analytics dashboard with charts
-│   ├── auth/                  # Sign in / sign up page
-│   ├── calibration/           # 6-step voice calibration wizard
-│   ├── choir/                 # Choir creation and singer management
-│   ├── layout/                # App shell with header + bottom nav
-│   ├── pitch/                 # Real-time pitch monitor + canvas graph
-│   ├── profile/               # User profile and voice summary
-│   └── training/              # Voice-type-specific practice exercises
-├── hooks/
-│   └── useAuth.ts             # Supabase auth integration
-├── lib/
-│   ├── api.ts                 # Supabase CRUD operations
-│   ├── offlineSync.ts         # Offline queue + auto-sync on reconnect
-│   └── supabase.ts            # Supabase client initialization
-├── store/
-│   └── useStore.ts            # Zustand global state with persistence
-├── types/
-│   └── index.ts               # Type definitions + voice type reference data
-└── test/
-    └── setup.ts               # Vitest environment mocks (AudioContext, etc.)
-```
-
-## Testing
-
-The project includes unit and integration tests covering:
-
-- Pitch detection accuracy (sine wave detection, silence handling, frequency-to-note conversion)
-- Voice classification logic (all voice types, confidence bounds, choir section mapping)
-- Store state management (assessments, practice sessions, pitch history, offline queue)
-- Offline outbox and sync engine (durability across reloads, single-flight, retry/backoff, account isolation, no deletion before confirmed persistence)
-- Typed API errors, audio lifecycle (permission denial, device loss, cleanup, no overlapping processors), calibration validation, pitch math, and a measured YIN sweep on synthetic signals
-- App layout rendering (navigation, theme toggle, routing)
-
-Run the checks with:
-
-```bash
-npm test          # vitest
-npm run lint      # eslint (see Known limitations)
-npx tsc -b        # type-check
-npm run test:db   # database security tests (needs local PostgreSQL + pgTAP; never touches Supabase)
-```
-
-## Building
-
-```bash
-npm run build
-```
-
-This runs TypeScript type-checking followed by the Vite production build. Output is written to `dist/`.
-
-## Database security
-
-Row Level Security, grants, the invitation workflow and the access matrix are documented in `docs/SUPABASE_SECURITY.md`. Apply `supabase/migrations/*.sql` in order. Never use a service-role key in the browser or in any `VITE_*` variable.
+React 19, TypeScript, Vite 8, Tailwind CSS 4, Zustand (with localStorage persistence for UI data), React Router 7, Supabase (PostgreSQL, Auth, Row Level Security), Web Audio API with a custom YIN pitch detector, Recharts, Lucide icons, date-fns, Vitest + Testing Library + jsdom, pgTAP for database tests.
 
 ## Known limitations
 
-- Choir membership is by invitation link only (see `docs/SUPABASE_SECURITY.md`). The link is copied by the admin; invitation **emails are not sent yet**.
-- The security migration (`supabase/migrations/`) has been tested only against local PostgreSQL, **not applied to or verified on a live Supabase project**. Follow the deployment steps in `docs/SUPABASE_SECURITY.md` and run `supabase/queries/verify_live_baseline.sql` first.
-- YIN accuracy was measured on synthetic signals only (worst error 0.44 cents, E2 to C6). It has not been validated on real voices or microphones, and calibration thresholds are untuned starting points.
-- Pitch detection costs about 6 ms per frame on the main thread in a Node benchmark; slow phones need testing.
-- `dist/` is still committed to git, and `vite build` deletes `dist/_redirects` because it is not in `public/`.
+- **Real-world audio is unproven.** Pitch detection was measured on synthetic tones only (E2 to C6, worst error 0.44 cents) and the calibration thresholds are untuned starting points. Real voices, microphones and phones have not been tested. Detection costs about 6 ms per frame in a Node benchmark.
+- **No browser end-to-end tests.** Component tests drive the real components with a simulated microphone; nothing has been run in a real browser against a real Supabase project.
+- The security migration has been tested against local PostgreSQL only. Follow `docs/DEPLOYMENT.md` and verify on a staging project first.
+- Choir invitations are shared by link; **emails are not sent**.
+- Per-note training detail (deviation per note) is shown after a session but is not stored; only totals are saved, because the existing schema has no columns for it.
+- Sessions recorded before target-note training measured pitch steadiness, not target accuracy, and the database cannot tell them apart.
+- The app shell is cached for offline use, but signing in and syncing need a connection.
+- `dist/` is still committed to git; build in your deployment pipeline instead and untrack it when ready.
