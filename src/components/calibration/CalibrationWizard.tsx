@@ -5,6 +5,7 @@ import { useStore } from '../../store/useStore';
 import { buildAssessment } from '../../audio/classifier';
 import { analyzeTake, deriveCalibration, type CalibrationSample, type TakeKind, type TakeStats } from '../../audio/calibration';
 import { enqueueAssessment } from '../../lib/offlineSync';
+import { compareAssessments, type AssessmentComparison } from '../../audio/assessmentCompare';
 import { VOICE_TYPE_RANGES } from '../../types';
 
 const STEPS = [
@@ -32,6 +33,7 @@ export default function CalibrationWizard() {
   const [calibration, setCalibration] = useState(EMPTY_CAL);
   const [result, setResult] = useState<ReturnType<typeof buildAssessment> | null>(null);
   const [saved, setSaved] = useState<'idle' | 'queued'>('idle');
+  const [comparison, setComparison] = useState<AssessmentComparison | null>(null);
   const isRecording = audio.isRunning;
 
   const startRecording = useCallback(() => {
@@ -60,6 +62,8 @@ export default function CalibrationWizard() {
     setWarnings(v.warnings);
     const d = v.derived;
     const assessment = buildAssessment(user?.id || 'anonymous', d.lowestFreq, d.highestFreq, d.tessituraLowFreq, d.tessituraHighFreq, d.speakingLow, d.speakingHigh, d.comfortLow, d.comfortHigh, d.stabilityScore);
+    const previous = useStore.getState().assessments.find((a) => a.user_id === assessment.user_id);   // read BEFORE adding the new one
+    setComparison(previous ? compareAssessments(previous, assessment) : null);
     setResult(assessment); addAssessment(assessment); setCurrentVoiceType(assessment.primary_voice_type);
     setCalibrationData({ lowestFreq:d.lowestFreq, highestFreq:d.highestFreq, tessituraLowFreq:d.tessituraLowFreq, tessituraHighFreq:d.tessituraHighFreq, speakingLow:d.speakingLow, speakingHigh:d.speakingHigh, comfortLow:d.comfortLow, comfortHigh:d.comfortHigh, stabilityScore:d.stabilityScore });
     if (user?.id) {
@@ -71,7 +75,7 @@ export default function CalibrationWizard() {
 
   const nextStep = () => { setIssues([]); if (step === 5 && !calculateResult()) return; setStep((s) => Math.min(s + 1, 6)); };
   const prevStep = () => { setIssues([]); setStep((s) => Math.max(s - 1, 1)); };
-  const retake = () => { setStep(1); setCalibration(EMPTY_CAL); setTakes({}); setResult(null); setIssues([]); setWarnings([]); setSaved('idle'); setSaveError(''); };
+  const retake = () => { setStep(1); setCalibration(EMPTY_CAL); setTakes({}); setResult(null); setComparison(null); setIssues([]); setWarnings([]); setSaved('idle'); setSaveError(''); };
 
   // Leaving a step mid-recording is not allowed; the buttons are disabled while recording.
   useEffect(() => { if (isRecording && step > 4) audio.stop(); }, [isRecording, step, audio]);
@@ -148,6 +152,13 @@ export default function CalibrationWizard() {
               <div className="mt-3"><span className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold ${result.confidence_score >= 80 ? 'bg-green-500/10 text-green-500' : result.confidence_score >= 50 ? 'bg-yellow-500/10 text-yellow-500' : 'bg-red-500/10 text-red-500'}`}>Heuristic match score: {result.confidence_score}%</span></div>
               <p className={`text-xs mt-3 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>This is an automated estimate from one recording session, based on simple range rules. It is not a probability, a clinical diagnosis or a replacement for a voice teacher. Retake it any time.</p>
               {warnings.map((w) => <p key={w} className="text-xs mt-2 text-yellow-500">{w}</p>)}
+              {comparison && (
+                <div className={`mt-4 rounded-lg p-3 text-sm ${isDark ? 'bg-gray-800 text-gray-300' : 'bg-gray-50 text-gray-700'}`} data-testid="comparison">
+                  <div className="font-medium mb-1">Compared with your previous assessment</div>
+                  <ul className="list-disc pl-5 space-y-0.5">{comparison.lines.map((l) => <li key={l}>{l}</li>)}</ul>
+                  <p className={`text-xs mt-2 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>{comparison.caveat}</p>
+                </div>
+              )}
               {saved === 'queued' && <p className={`text-xs mt-2 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Saved on this device and syncing to your account.</p>}
               <button onClick={retake} className={`mt-3 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${isDark ? 'text-gray-300 hover:bg-gray-800' : 'text-gray-600 hover:bg-gray-100'}`}><RotateCcw className="w-3.5 h-3.5" aria-hidden /> Retake calibration</button>
             </div>

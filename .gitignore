@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Build tooling caches
+*.tsbuildinfo
+.vite/
+coverage/
+.netlify/
+
+# Logs and OS files
+*.log
+.DS_Store
+
+# NOTE: dist/ is intentionally NOT ignored yet. It is currently tracked
+# (it contains Netlify's _redirects). Decide deliberately before untracking it.

@@ -8,6 +8,7 @@ import {
 } from '../../lib/api';
 import { ok } from '../../lib/result';
 import { extractInvitationToken } from '../../lib/invitation';
+import ReferencePitchPanel from './ReferencePitchPanel';
 import { CHOIR_SECTIONS } from '../../types';
 import type { ChoirGroup, ChoirInvitation, ChoirRosterEntry, ChoirSection } from '../../types';
 
@@ -144,6 +145,8 @@ export default function ChoirMode() {
               </div>
             ))}
           </div>
+
+          <ReferencePitchPanel isDark={isDark} />
 
           {isAdmin && (
             <div className={`${card} space-y-3`}>

@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:db": "bash scripts/test-db.sh --all"
+    "test:db": "bash scripts/test-db.sh --all",
+    "check:dist": "node scripts/check-dist.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.108.2",
